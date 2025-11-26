@@ -1,0 +1,65 @@
+def scanner(qr):
+    size = 21
+
+    def is_reserved(r, c):
+        # Finder patterns + separators: top-left, top-right, bottom-left
+        if r < 9 and c < 9:
+            return True
+        if r < 9 and c >= size - 8:
+            return True
+        if r >= size - 8 and c < 9:
+            return True
+
+        # Timing lines
+        if r == 6 or c == 6:
+            return True
+
+        return False
+
+    bits = []
+    col = size - 1
+    upward = True
+
+    # Zig-zag read
+    while col > 0:
+        if col == 6:
+            col -= 1
+
+        cols = [col, col - 1]
+        rows = range(size - 1, -1, -1) if upward else range(size)
+
+        for r in rows:
+            for c in cols:
+                if not is_reserved(r, c):
+                    v = qr[r][c]
+
+                    # Mask 0 → flip if (r+c)%2==0
+                    if (r + c) % 2 == 0:
+                        v ^= 1
+
+                    bits.append(str(v))
+
+        col -= 2
+        upward = not upward
+
+        # Limit to version-1 payload length (76 bits)
+        if len(bits) >= 76:
+            break
+
+    bits = ''.join(bits[:76])
+
+    # Skip mode (4 bits)
+    idx = 4
+
+    # Length next 8 bits
+    length = int(bits[idx:idx+8], 2)
+    idx += 8
+
+    # Decode message
+    msg = ""
+    for _ in range(length):
+        byte = int(bits[idx:idx+8], 2)
+        msg += chr(byte)
+        idx += 8
+
+    return msg
